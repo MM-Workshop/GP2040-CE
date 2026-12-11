@@ -113,4 +113,13 @@ jobs:
 
             Install: hold BOOTSEL while plugging the board in, then copy the .uf2 file of your board to the RPI-RP2 drive.
             Installation : maintenez BOOTSEL en branchant la carte, puis copiez le fichier .uf2 de votre carte sur le lecteur RPI-RP2.
+
+            | Board / Carte | File / Fichier |
+            |---|---|
+            | [Combat Unit Board](https://mmwork.shop/boutique/combat-unit-board/) | MMW_CUB_Classique |
+            | [Combat Unit Board Arcade Edition](https://mmwork.shop/boutique/carte-combat-unit-board-arcade-edition-noire/) | MMW_CUB_Arcade_Edition |
+            | [Combat Unit Board Arcade XH Edition](https://mmwork.shop/boutique/gp2040-ce-combat-unit-board-arcade-xh-edition/) | MMW_CUB_Arcade_XH |
+            | Combat Unit Board ADC | MMW_CUB_ADC |
+            | [Combat Unit Board Mini](https://mmwork.shop/boutique/carte-combat-unit-board-mini-gp2040-ce/) | MMW_CUB_Mini |
+            | [GP2040-CE Stickless PCB](https://mmwork.shop/boutique/gp2040-ce-stickless-pcb/) | MMW_Stickless |
           files: firmwares/*.uf2
