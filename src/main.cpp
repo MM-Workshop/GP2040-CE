@@ -5,10 +5,12 @@
 
 // Pi Pico includes
 #include "pico/multicore.h"
+#include "pico/time.h"
 
 // GP2040 includes
 #include "gp2040.h"
 #include "gp2040aux.h"
+#include "BoardConfig.h"
 
 #include <cstdlib>
 
@@ -33,6 +35,12 @@ void core1() {
 }
 
 int main() {
+#if defined(MMW_BOOT_DELAY_MS) && (MMW_BOOT_DELAY_MS > 0)
+	// Board-defined delay before the firmware starts, so a held button can
+	// still pick the input mode once the player reaches the panel.
+	sleep_ms(MMW_BOOT_DELAY_MS);
+#endif
+
 	// Create GP2040 Main Core (core0), Core1 is dependent on Core0
 	gp2040Core0 = new GP2040();
 	gp2040Core1 = new GP2040Aux();

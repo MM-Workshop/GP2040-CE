@@ -8,6 +8,7 @@
 #include "math.h"
 #include "helper.h"
 #include "config.pb.h"
+#include "BoardConfig.h"
 
 bool BuzzerSpeakerAddon::available() {
     const BuzzerOptions& options = Storage::getInstance().getAddonOptions().buzzerOptions;
@@ -21,6 +22,7 @@ void BuzzerSpeakerAddon::setup() {
 	gpio_set_function(buzzerPin, GPIO_FUNC_PWM);
 	buzzerPinSlice = pwm_gpio_to_slice_num (buzzerPin);
 	buzzerPinChannel = pwm_gpio_to_channel (buzzerPin);
+	toneOff();
 
     // enable pin is optional so not required to toggle addon
     if (isValidPin(options.enablePin)) {
@@ -80,12 +82,12 @@ void BuzzerSpeakerAddon::processBuzzer() {
 	Tone currentTone = currentSong->song[currentTonePosition];
 
 	if (currentTone == PAUSE) {
-		pwm_set_enabled (buzzerPinSlice, false);
+		toneOff();
 		return;
 	}
 
 	pwmSetFreqDuty(buzzerPinSlice, buzzerPinChannel, currentTone, 0.03 * ((float) buzzerVolume));
-	pwm_set_enabled (buzzerPinSlice, true);
+	toneOn();
 }
 
 void BuzzerSpeakerAddon::play(Song *song) {
@@ -94,8 +96,26 @@ void BuzzerSpeakerAddon::play(Song *song) {
 }
 
 void BuzzerSpeakerAddon::stop() {
-	pwm_set_enabled (buzzerPinSlice, false);
+	toneOff();
 	currentSong = NULL;
+}
+
+void BuzzerSpeakerAddon::toneOff() {
+	pwm_set_enabled(buzzerPinSlice, false);
+#if defined(MMW_BUZZER_IDLE_LOW) && MMW_BUZZER_IDLE_LOW
+	// Board-defined: when silent, hand the pin back to plain GPIO and hold it
+	// at 0 V, since a stopped PWM slice can leave the output high.
+	gpio_set_function(buzzerPin, GPIO_FUNC_SIO);
+	gpio_set_dir(buzzerPin, GPIO_OUT);
+	gpio_put(buzzerPin, 0);
+#endif
+}
+
+void BuzzerSpeakerAddon::toneOn() {
+#if defined(MMW_BUZZER_IDLE_LOW) && MMW_BUZZER_IDLE_LOW
+	gpio_set_function(buzzerPin, GPIO_FUNC_PWM);
+#endif
+	pwm_set_enabled(buzzerPinSlice, true);
 }
 
 uint32_t BuzzerSpeakerAddon::pwmSetFreqDuty(uint slice, uint channel, uint32_t frequency, float duty) {
@@ -133,7 +153,7 @@ void BuzzerSpeakerAddon::processRtttl() {
     // notes don't run together. The Tab5/PCM build got this free from the
     // per-note fade; the buzzer needs it explicit.
     if (toneActive && now >= toneOffMils) {
-        pwm_set_enabled(buzzerPinSlice, false);
+        toneOff();
         toneActive = false;
     }
 
@@ -143,7 +163,7 @@ void BuzzerSpeakerAddon::processRtttl() {
 
     noisy::Note note;
     if (!rtttlParser.next(note)) {      // tune finished
-        pwm_set_enabled(buzzerPinSlice, false);
+        toneOff();
         toneActive = false;
         rtttlActive = false;
         return;
@@ -153,12 +173,12 @@ void BuzzerSpeakerAddon::processRtttl() {
     const uint32_t gap = (note.duration_ms > 40) ? 10 : (note.duration_ms / 4);
 
     if (note.frequency_hz == 0) {       // rest: whole slot already silent
-        pwm_set_enabled(buzzerPinSlice, false);
+        toneOff();
         toneActive = false;
     } else {
         pwmSetFreqDuty(buzzerPinSlice, buzzerPinChannel,
                        note.frequency_hz, 0.03f * (float) buzzerVolume);
-        pwm_set_enabled(buzzerPinSlice, true);
+        toneOn();
         toneActive = true;
         toneOffMils = now + (note.duration_ms - gap);
     }

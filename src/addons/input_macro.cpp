@@ -1,4 +1,5 @@
 #include "addons/input_macro.h"
+#include "BoardConfig.h"
 #include "storagemanager.h"
 #include "GamepadState.h"
 
@@ -59,6 +60,37 @@ void InputMacro::setup() {
     }
 
     inputMacroOptions = &Storage::getInstance().getAddonOptions().macroOptions;
+
+#if defined(MMW_FORCED_MACRO1) && MMW_FORCED_MACRO1
+    // Board-defined Macro 1, restored at every boot: S2 + A1 held for 8 frames.
+    Macro& macro1 = inputMacroOptions->macroList[0];
+    macro1.has_enabled = true;
+    macro1.enabled = true;
+    macro1.has_macroType = true;
+    macro1.macroType = MacroType::ON_PRESS;
+    macro1.has_interruptible = true;
+    macro1.interruptible = false;
+    macro1.has_exclusive = true;
+    macro1.exclusive = true;
+    macro1.has_useMacroTriggerButton = true;
+    macro1.useMacroTriggerButton = false;
+    MacroInput& press = macro1.macroInputs[0];
+    press.has_buttonMask = true;
+    press.buttonMask = GAMEPAD_MASK_S2 | GAMEPAD_MASK_A1;
+    press.has_duration = true;
+    press.duration = 8 * 16666;     // 8 frames, in microseconds
+    press.has_waitDuration = true;
+    press.waitDuration = 0;
+    MacroInput& release = macro1.macroInputs[1];
+    release.has_buttonMask = true;
+    release.buttonMask = 0;
+    release.has_duration = true;
+    release.duration = 0;
+    release.has_waitDuration = true;
+    release.waitDuration = 16666;   // 1 frame
+    macro1.macroInputs_count = 2;
+#endif
+
     if (inputMacroOptions->macroBoardLedEnabled && isValidPin(BOARD_LED_PIN)) {
         gpio_init(BOARD_LED_PIN);
         gpio_set_dir(BOARD_LED_PIN, GPIO_OUT);

@@ -142,6 +142,8 @@ private:
     void play(Song *song);
     void playIntro();
     void stop();
+    void toneOn();
+    void toneOff();
     uint32_t pwmSetFreqDuty(uint slice, uint channel, uint32_t frequency, float duty);
     uint8_t buzzerPin;
     uint8_t buzzerEnablePin;
