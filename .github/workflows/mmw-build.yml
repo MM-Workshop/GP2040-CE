@@ -1,0 +1,115 @@
+name: MMW firmwares
+
+# Builds the MM Workshop board firmwares (configs MMW_*, FA_*, IC_*).
+# - Every push to the mmw branch: firmwares available as build artifacts.
+# - Manual run with a release tag (e.g. v0.8.0-mmw1): also publishes a GitHub Release
+#   with all .uf2 files for customers.
+
+on:
+  push:
+    branches: ["mmw"]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag to publish (e.g. v0.8.0-mmw1). Leave empty to build only."
+        required: false
+        type: string
+
+env:
+  BUILD_TYPE: Release
+
+jobs:
+  web:
+    uses: ./.github/workflows/node.js.yml
+
+  build:
+    needs: web
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        GP2040_BOARDCONFIG:
+          - MMW_CUB_Classique
+          - MMW_CUB_XH
+          - MMW_CUB_ADC
+          - MMW_CUB_Mini
+          - MMW_Stickless
+          - FA_P1
+          - FA_P2
+          - IC_RetroStick
+    steps:
+      - name: Setup cmake
+        uses: jwlawson/actions-setup-cmake@v2
+        with:
+          cmake-version: "3.31.x"
+
+      - name: Checkout
+        uses: actions/checkout@v6.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Fetch official version tags
+        run: git fetch --tags --force https://github.com/OpenStickCommunity/GP2040-CE.git
+
+      - name: arm-none-eabi-gcc GNU Arm Embedded Toolchain
+        uses: carlosperate/arm-none-eabi-gcc-action@v1
+        with:
+          release: '15.3.Rel1'
+
+      - name: Checkout pico-sdk/2.3.1
+        uses: actions/checkout@v6.0.1
+        with:
+          repository: raspberrypi/pico-sdk
+          ref: 2.3.1
+          path: pico-sdk
+
+      - name: Checkout pico-sdk submodules
+        working-directory: ${{github.workspace}}/pico-sdk
+        run: git submodule update --init
+
+      - name: Download web configurator
+        uses: actions/download-artifact@v7.0.0
+        with:
+          name: fsData
+          path: ${{github.workspace}}/lib/httpd/
+
+      - name: Configure
+        run: PICO_SDK_PATH=${{github.workspace}}/pico-sdk GP2040_BOARDCONFIG=${{ matrix.GP2040_BOARDCONFIG }} SKIP_WEBBUILD=TRUE cmake -B ${{github.workspace}}/build -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}}
+
+      - name: Build
+        run: GP2040_BOARDCONFIG=${{ matrix.GP2040_BOARDCONFIG }} cmake --build ${{github.workspace}}/build --config ${{env.BUILD_TYPE}} --parallel $(nproc)
+
+      - name: Upload firmware
+        uses: actions/upload-artifact@v6.0.0
+        with:
+          name: ${{ matrix.GP2040_BOARDCONFIG }}
+          path: ${{github.workspace}}/build/GP2040-CE_*_${{ matrix.GP2040_BOARDCONFIG }}.uf2
+          if-no-files-found: error
+
+  release:
+    if: ${{ github.event_name == 'workflow_dispatch' && startsWith(github.event.inputs.release_tag, 'v') }}
+    needs: build
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download firmwares
+        uses: actions/download-artifact@v7.0.0
+        with:
+          path: firmwares
+          merge-multiple: true
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.release_tag }}
+          target_commitish: ${{ github.sha }}
+          name: MM Workshop firmwares ${{ github.event.inputs.release_tag }}
+          body: |
+            GP2040-CE firmwares for MM Workshop boards.
+            Firmwares GP2040-CE pour les cartes MM Workshop.
+
+            Install: hold BOOTSEL while plugging the board in, then copy the .uf2 file of your board to the RPI-RP2 drive.
+            Installation : maintenez BOOTSEL en branchant la carte, puis copiez le fichier .uf2 de votre carte sur le lecteur RPI-RP2.
+          files: firmwares/*.uf2
