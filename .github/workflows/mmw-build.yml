@@ -30,7 +30,8 @@ jobs:
       matrix:
         GP2040_BOARDCONFIG:
           - MMW_CUB_Classique
-          - MMW_CUB_XH
+          - MMW_CUB_Arcade_Edition
+          - MMW_CUB_Arcade_XH
           - MMW_CUB_ADC
           - MMW_CUB_Mini
           - MMW_Stickless
