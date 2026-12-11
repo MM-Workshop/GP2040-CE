@@ -9,7 +9,7 @@
  #include "enums.pb.h"
  #include "class/hid/hid.h"
  
- #define BOARD_CONFIG_LABEL "MM Workshop C.U.B. Edition"
+ #define BOARD_CONFIG_LABEL "MM Workshop C.U.B. Arcade Edition"
  #define DEFAULT_USB_DESC_OVERRIDE false
  #define DEFAULT_USB_DESC_PRODUCT "C.U.B. Player #"
  #define DEFAULT_USB_DESC_MANUFACTURER "MM Workshop"
